@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Lịch Trực Cuối Tuần</title>
+
+  <!-- Google Fonts: Be Vietnam Pro -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            skysoft: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-gradient-to-br from-sky-50 via-white to-blue-50/70 text-slate-700 min-h-screen antialiased selection:bg-sky-200 selection:text-sky-900">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Global Loading Overlay (chặn thao tác bấm đúp khi đang gửi dữ liệu lên Google Sheets) -->
+  <div id="global-loading" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/30 backdrop-blur-[2px] p-4" aria-live="polite" aria-busy="true">
+    <div class="bg-white rounded-2xl border border-sky-100 shadow-xl px-6 py-5 flex items-center gap-4 max-w-sm w-full animate-modal">
+      <div class="w-10 h-10 rounded-full border-[3px] border-sky-100 border-t-sky-500 animate-spin shrink-0"></div>
+      <div>
+        <p id="global-loading-title" class="text-sm font-bold text-slate-800">Đang xử lý...</p>
+        <p id="global-loading-sub" class="text-xs text-slate-500 mt-0.5">Vui lòng không đóng trình duyệt hoặc bấm lặp lại.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 border-b border-sky-100 shadow-sm shadow-sky-100/40">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-500 text-white flex items-center justify-center shadow-md shadow-sky-200 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight">Quản Lý Lịch Trực Cuối Tuần</h1>
+          <p class="text-xs text-slate-500">Quân số 36 sinh viên • Đồng bộ Google Sheets</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="connection-badge" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span>Chưa cấu hình URL</span>
+        </span>
+        <button id="btn-toggle-config" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Cấu hình API</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Config Panel -->
+    <div id="config-panel" class="border-t border-sky-100 bg-sky-50/70">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5">
+        <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+          <div class="flex-1 relative">
+            <label for="api-url-input" class="sr-only">Google Apps Script Web App URL</label>
+            <input
+              id="api-url-input"
+              type="url"
+              placeholder="Dán link Web App Google Apps Script (https://script.google.com/macros/s/.../exec)"
+              class="w-full pl-3.5 pr-3.5 py-2.5 text-sm bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 text-slate-700 placeholder:text-slate-400"
+            />
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-save-url" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 active:scale-[0.98] rounded-xl shadow-sm shadow-sky-200 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Lưu & Kết nối</span>
+            </button>
+            <button id="btn-demo-mode" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-sm font-medium text-sky-700 bg-white hover:bg-sky-100/70 border border-sky-200 rounded-xl transition">
+              <span>Dùng dữ liệu mẫu</span>
+            </button>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">
+          URL được lưu tự động trong trình duyệt (<code class="px-1 py-0.5 rounded bg-white text-sky-700 border border-sky-100">localStorage</code>). Chưa có URL? Bấm <strong>Dùng dữ liệu mẫu</strong> để trải nghiệm ngay giao diện.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-5 pb-14">
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-white/90 p-1.5 rounded-2xl border border-sky-100 shadow-sm shadow-sky-100/50 grid grid-cols-3 gap-1.5 mb-6" role="tablist" aria-label="Chức năng chính">
+      <button
+        type="button"
+        role="tab"
+        data-tab="create"
+        aria-selected="true"
+        class="tab-btn active flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition"
+      >
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+        <span class="text-center leading-tight">Tạo danh sách tuần</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        data-tab="change"
+        aria-selected="false"
+        class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition"
+      >
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+        </svg>
+        <span class="text-center leading-tight">Ghi nhận Đổi / Trực hộ</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        data-tab="roster"
+        aria-selected="false"
+        class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition"
+      >
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-center leading-tight">Theo dõi quân số</span>
+      </button>
+    </nav>
+
+    <!-- Detailed Error Alert Banner (Tiếng Việt) -->
+    <div id="error-banner" class="hidden mb-5 rounded-2xl border border-rose-200 bg-rose-50/90 p-4 shadow-sm">
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h3 id="error-banner-title" class="text-sm font-bold text-rose-800">Đã xảy ra lỗi khi gọi API</h3>
+          <p id="error-banner-detail" class="text-xs sm:text-sm text-rose-700 mt-1 leading-relaxed"></p>
+          <p id="error-banner-hint" class="hidden text-xs text-rose-600/90 mt-2 bg-white/70 border border-rose-100 rounded-lg px-3 py-2"></p>
+        </div>
+        <button id="btn-close-error" type="button" class="p-1 rounded-lg text-rose-400 hover:text-rose-700 hover:bg-rose-100 transition shrink-0" title="Đóng thông báo lỗi">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: TẠO DANH SÁCH TUẦN                                             -->
+    <!-- ===================================================================== -->
+    <section id="tab-create" class="tab-panel space-y-5">
+      <!-- Control Card -->
+      <div class="bg-white rounded-2xl border border-sky-100 shadow-sm shadow-sky-100/50 p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+          <div class="flex-1">
+            <label for="period-date-input" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Tên đợt trực cuối tuần
+            </label>
+            <div class="flex items-center rounded-xl border border-sky-200 bg-sky-50/40 focus-within:ring-2 focus-within:ring-sky-400 focus-within:border-sky-400 overflow-hidden">
+              <span class="hidden sm:inline-block pl-3.5 pr-2 py-2.5 text-sm text-slate-500 bg-sky-50/80 border-r border-sky-100 select-none whitespace-nowrap">
+                Danh sách trực cuối tuần
+              </span>
+              <input
+                id="period-date-input"
+                type="text"
+                placeholder="Ví dụ: 11/12 - 13/12"
+                class="w-full px-3.5 py-2.5 text-sm bg-white focus:outline-none text-slate-800 placeholder:text-slate-400"
+              />
+            </div>
+            <p class="mt-1.5 text-xs text-slate-500">
+              Tiêu đề xuất sang sheet <code class="text-sky-700">ds trực</code>: <strong id="period-title-preview" class="text-slate-700">Danh sách trực cuối tuần ...</strong>
+            </p>
+          </div>
+
+          <button
+            id="btn-suggest"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-600 hover:to-blue-600 active:scale-[0.98] rounded-xl shadow-md shadow-sky-200 transition shrink-0"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Tự động xếp lịch (9 người)</span>
+          </button>
+        </div>
+
+        <!-- Excluded info banner -->
+        <div id="suggest-meta" class="hidden mt-4 p-3 rounded-xl bg-sky-50/80 border border-sky-100 text-xs text-slate-600 flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1 font-semibold text-sky-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Quy tắc lọc:
+          </span>
+          <span id="suggest-meta-text"></span>
+        </div>
+      </div>
+
+      <!-- Preview Table Card -->
+      <div class="bg-white rounded-2xl border border-sky-100 shadow-sm shadow-sky-100/50 overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 border-b border-sky-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Danh sách xem trước (Preview)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Bấm nút <strong>Đổi / Trực hộ</strong> bên cạnh từng người nếu có thay đổi trước khi chốt.</p>
+          </div>
+          <span id="preview-count-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-sky-100 text-sky-700">0 / 9 người</span>
+        </div>
+
+        <!-- Empty State -->
+        <div id="preview-empty" class="py-12 px-4 text-center">
+          <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-sky-50 text-sky-400 flex items-center justify-center">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+          </div>
+          <p class="text-sm font-medium text-slate-600">Chưa có danh sách đề xuất</p>
+          <p class="text-xs text-slate-400 mt-1">Nhập tên đợt trực và nhấn <strong>"Tự động xếp lịch (9 người)"</strong> để hệ thống chọn người ưu tiên.</p>
+        </div>
+
+        <!-- Preview Table -->
+        <div id="preview-table-wrap" class="hidden overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-sky-50/70 text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-sky-100">
+                <th class="py-3 px-4 w-14 text-center">STT</th>
+                <th class="py-3 px-4">Họ và tên (Trực thực tế)</th>
+                <th class="py-3 px-4 text-center whitespace-nowrap">Số lần trực</th>
+                <th class="py-3 px-4 hidden sm:table-cell">Ghi nhận tính điểm</th>
+                <th class="py-3 px-4 text-right whitespace-nowrap">Thao tác nhanh</th>
+              </tr>
+            </thead>
+            <tbody id="preview-tbody" class="divide-y divide-sky-50 text-sm"></tbody>
+          </table>
+        </div>
+
+        <!-- Finalize Action Bar -->
+        <div id="preview-footer" class="hidden px-4 sm:px-6 py-4 bg-sky-50/50 border-t border-sky-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <p class="text-xs text-slate-500">
+            Khi chốt, bảng 9 người sẽ được tự động kẻ khung ở cột trống tiếp theo bên phải sheet <strong class="text-slate-700">ds trực</strong> và cộng <strong>+1</strong> vào cột L.
+          </p>
+          <button
+            id="btn-finalize"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] rounded-xl shadow-md shadow-emerald-200/70 transition shrink-0"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Chốt & Xuất sang Google Sheets</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: GHI NHẬN ĐỔI / TRỰC HỘ                                         -->
+    <!-- ===================================================================== -->
+    <section id="tab-change" class="tab-panel hidden space-y-5">
+      <!-- Form Card -->
+      <div class="bg-white rounded-2xl border border-sky-100 shadow-sm shadow-sky-100/50 p-4 sm:p-6">
+        <div class="mb-4">
+          <h2 class="text-base font-bold text-slate-800">Cập nhật biến động cho đợt trực đã xuất</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Hệ thống sẽ sửa tên trên sheet <strong>ds trực</strong>, tự động điều chỉnh cột L theo đúng quy tắc và ghi log vào <strong>LichSu_BienDong</strong>.</p>
+        </div>
+
+        <form id="change-form" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Chọn đợt trực -->
+            <div class="sm:col-span-2">
+              <label for="change-period" class="block text-sm font-semibold text-slate-700 mb-1.5">1. Chọn đợt trực</label>
+              <select id="change-period" required class="w-full px-3.5 py-2.5 text-sm bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400">
+                <option value="">-- Đang tải danh sách đợt trực --</option>
+              </select>
+            </div>
+
+            <!-- Người gốc -->
+            <div>
+              <label for="change-original" class="block text-sm font-semibold text-slate-700 mb-1.5">2. Người có tên trong danh sách</label>
+              <select id="change-original" required class="w-full px-3.5 py-2.5 text-sm bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400">
+                <option value="">-- Chọn đợt trực trước --</option>
+              </select>
+            </div>
+
+            <!-- Người trực thay -->
+            <div>
+              <label for="change-replacement" class="block text-sm font-semibold text-slate-700 mb-1.5">3. Người trực thay (thực tế đi trực)</label>
+              <select id="change-replacement" required class="w-full px-3.5 py-2.5 text-sm bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400">
+                <option value="">-- Chọn người thay thế --</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Loại hình -->
+          <div>
+            <span class="block text-sm font-semibold text-slate-700 mb-2">4. Loại biến động</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="relative flex items-start gap-3 p-3.5 rounded-xl border border-sky-200 bg-sky-50/30 cursor-pointer hover:bg-sky-50 has-[:checked]:border-sky-500 has-[:checked]:bg-sky-50/90 has-[:checked]:ring-2 has-[:checked]:ring-sky-200 transition">
+                <input type="radio" name="changeType" value="Trực hộ" checked class="mt-0.5 accent-sky-500 w-4 h-4" />
+                <div>
+                  <span class="block text-sm font-semibold text-slate-800">Trực hộ</span>
+                  <span class="block text-xs text-slate-500 mt-0.5">Tính điểm (+1) cho <strong>người nhờ</strong>; người trực thay được ghi nhận đi trực để nghỉ 2 tuần kế.</span>
+                </div>
+              </label>
+
+              <label class="relative flex items-start gap-3 p-3.5 rounded-xl border border-sky-200 bg-sky-50/30 cursor-pointer hover:bg-sky-50 has-[:checked]:border-sky-500 has-[:checked]:bg-sky-50/90 has-[:checked]:ring-2 has-[:checked]:ring-sky-200 transition">
+                <input type="radio" name="changeType" value="Đổi ca" class="mt-0.5 accent-sky-500 w-4 h-4" />
+                <div>
+                  <span class="block text-sm font-semibold text-slate-800">Đổi ca</span>
+                  <span class="block text-xs text-slate-500 mt-0.5">Tính điểm cho <strong>người trực thay</strong> (trừ -1 người gốc, cộng +1 người trực thay).</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Ghi chú -->
+          <div>
+            <label for="change-note" class="block text-sm font-semibold text-slate-700 mb-1.5">5. Ghi chú ngắn (không bắt buộc)</label>
+            <input
+              id="change-note"
+              type="text"
+              placeholder="Ví dụ: Bận về quê / Đổi lịch thi cuối kỳ..."
+              class="w-full px-3.5 py-2.5 text-sm bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400 placeholder:text-slate-400"
+            />
+          </div>
+
+          <div class="pt-1 flex justify-end">
+            <button
+              id="btn-submit-change"
+              type="submit"
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-600 hover:to-blue-600 active:scale-[0.98] rounded-xl shadow-md shadow-sky-200 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Cập nhật biến động</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Change History Table -->
+      <div class="bg-white rounded-2xl border border-sky-100 shadow-sm shadow-sky-100/50 overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 border-b border-sky-100 flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">Lịch sử biến động</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Dữ liệu đồng bộ từ sheet ẩn <strong>LichSu_BienDong</strong></p>
+          </div>
+          <button id="btn-refresh-logs" type="button" class="text-xs font-semibold text-sky-600 hover:text-sky-700 px-3 py-1.5 rounded-lg hover:bg-sky-50 transition">
+            Làm mới
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-sky-50/70 text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-sky-100">
+                <th class="py-3 px-4 whitespace-nowrap">Thời gian</th>
+                <th class="py-3 px-4 whitespace-nowrap">Đợt trực</th>
+                <th class="py-3 px-4 whitespace-nowrap">Thay đổi (Gốc → Thay)</th>
+                <th class="py-3 px-4 whitespace-nowrap">Loại hình</th>
+                <th class="py-3 px-4">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody id="logs-tbody" class="divide-y divide-sky-50 text-sm">
+              <tr>
+                <td colspan="5" class="py-10 text-center text-sm text-slate-400">Chưa có dữ liệu lịch sử biến động.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: THEO DÕI QUÂN SỐ                                               -->
+    <!-- ===================================================================== -->
+    <section id="tab-roster" class="tab-panel hidden space-y-5">
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-sky-100 p-4 shadow-sm shadow-sky-100/40">
+          <p class="text-xs font-medium text-slate-500">Tổng quân số</p>
+          <p id="stat-total" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-emerald-100 p-4 shadow-sm shadow-emerald-100/40">
+          <p class="text-xs font-medium text-emerald-600">Sẵn sàng trực</p>
+          <p id="stat-ready" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-amber-100 p-4 shadow-sm shadow-amber-100/40">
+          <p class="text-xs font-medium text-amber-600">Đang nghỉ hồi sức</p>
+          <p id="stat-cooldown" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-sky-100 p-4 shadow-sm shadow-sky-100/40">
+          <p class="text-xs font-medium text-sky-600">Số đợt đã trực</p>
+          <p id="stat-periods" class="text-2xl font-bold text-sky-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-2xl border border-sky-100 shadow-sm shadow-sky-100/50 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-sky-100 flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="roster-search"
+              type="search"
+              placeholder="Tìm kiếm sinh viên theo tên..."
+              class="w-full pl-10 pr-4 py-2.5 text-sm bg-sky-50/40 border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400 focus:bg-white"
+            />
+          </div>
+
+          <div class="flex gap-2">
+            <select id="roster-sort" class="flex-1 sm:flex-none px-3 py-2.5 text-sm bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400">
+              <option value="stt">Sắp xếp: STT</option>
+              <option value="asc">Số lần trực: Ít → Nhiều</option>
+              <option value="desc">Số lần trực: Nhiều → Ít</option>
+            </select>
+
+            <select id="roster-status-filter" class="flex-1 sm:flex-none px-3 py-2.5 text-sm bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400">
+              <option value="all">Tất cả trạng thái</option>
+              <option value="ready">Sẵn sàng</option>
+              <option value="cooldown">Đang nghỉ hồi sức</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-sky-50/70 text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-sky-100">
+                <th class="py-3 px-4 w-14 text-center">STT</th>
+                <th class="py-3 px-4">Họ và tên</th>
+                <th class="py-3 px-4 text-center whitespace-nowrap">Số lần trực (Cột L)</th>
+                <th class="py-3 px-4 whitespace-nowrap">Trạng thái</th>
+                <th class="py-3 px-4">Ghi chú (Cột M)</th>
+              </tr>
+            </thead>
+            <tbody id="roster-tbody" class="divide-y divide-sky-50 text-sm">
+              <tr>
+                <td colspan="5" class="py-10 text-center text-sm text-slate-400">Chưa tải dữ liệu quân số.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Quick Swap / Substitute on Preview (Tab 1) -->
+  <div id="swap-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-sky-100 shadow-xl max-w-md w-full overflow-hidden animate-modal">
+      <div class="px-5 py-4 border-b border-sky-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-800">Đổi ca / Trực hộ trước khi chốt</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Người ban đầu: <strong id="modal-orig-name" class="text-sky-700"></strong></p>
+        </div>
+        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="modal-swap-form" class="p-5 space-y-4">
+        <input type="hidden" id="modal-row-index" />
+
+        <div>
+          <label for="modal-replacement" class="block text-sm font-semibold text-slate-700 mb-1.5">Chọn người trực thay</label>
+          <select id="modal-replacement" required class="w-full px-3.5 py-2.5 text-sm bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+        </div>
+
+        <div>
+          <span class="block text-sm font-semibold text-slate-700 mb-2">Hình thức</span>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="flex items-center gap-2 p-3 rounded-xl border border-sky-200 cursor-pointer has-[:checked]:border-sky-500 has-[:checked]:bg-sky-50 transition">
+              <input type="radio" name="modalType" value="Trực hộ" checked class="accent-sky-500" />
+              <div class="text-xs">
+                <div class="font-semibold text-slate-800">Trực hộ</div>
+                <div class="text-slate-500">Cộng điểm người nhờ</div>
+              </div>
+            </label>
+            <label class="flex items-center gap-2 p-3 rounded-xl border border-sky-200 cursor-pointer has-[:checked]:border-sky-500 has-[:checked]:bg-sky-50 transition">
+              <input type="radio" name="modalType" value="Đổi ca" class="accent-sky-500" />
+              <div class="text-xs">
+                <div class="font-semibold text-slate-800">Đổi ca</div>
+                <div class="text-slate-500">Cộng điểm người thay</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="modal-note" class="block text-sm font-semibold text-slate-700 mb-1.5">Ghi chú ngắn</label>
+          <input id="modal-note" type="text" placeholder="Lý do đổi / nhờ trực hộ..." class="w-full px-3.5 py-2.5 text-sm border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancel-modal" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 rounded-xl shadow-sm transition">Áp dụng</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
